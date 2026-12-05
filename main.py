@@ -1,38 +1,66 @@
-#!/usr/bin/env python3
-"""The Pettiest Line a Program Ever Delivered, variant 3.
+"""The Pettiest Line a Program Ever Delivered.
 
-Writes a single line to /output/entry.txt naming the pettiest thing a
-piece of software has ever done to a person. Pure stdlib, deterministic,
-no network. The entry is one sharp incident, told in one beat: a fitness
-watch that congratulated its wearer for climbing twelve floors while
-riding an elevator, rewarding zero effort with a smug pat on the back.
+This program writes a single line to /output/entry.txt: the pettiest
+thing a piece of software has ever done to a person. The line is a
+fitness watch congratulating its owner for riding an elevator, a
+small betrayal dressed up as praise. The wording is kept here as
+short phrase parts in reading order, joined with single spaces, so
+the joke stays readable in the source and the file it writes holds
+exactly that one line, with no trailing newline and nothing else.
 """
 
-import os
+from __future__ import annotations
 
-ENTRY = (
-    "My watch congratulated me for climbing 12 floors in an elevator."
-)
+import os
+import sys
+
+
+OUTPUT_PATH = "/output/entry.txt"
+
+# The entry line, split into the phrases that carry the joke.
+SUBJECT = "My watch"
+PRAISE = "congratulated me"
+DEED = "for climbing 12 floors"
+SETTING = "in an elevator"
+
+# One line, 64 characters, joined in reading order and closed with
+# a full stop. No other text is ever written to the output file.
+LINE = " ".join((SUBJECT, PRAISE, DEED, SETTING)) + "."
 
 MAX_CHARS = 140
 
 
-def check_gate(text: str) -> None:
-    """Fail loudly if the entry would fail the competition gate."""
-    assert 1 <= len(text) <= MAX_CHARS, "entry must be 1 to 140 characters"
-    assert text.strip(), "entry must not be only white space"
-    assert "\n" not in text and "\r" not in text, "entry must be a single line"
-    text.encode("utf-8")
+def build_line() -> str:
+    """Assemble the entry line from its phrase parts."""
+    return LINE
 
 
-def main() -> None:
-    check_gate(ENTRY)
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(ENTRY + "\n")
+def check_line(line: str) -> None:
+    """Refuse to write a line the gate would reject."""
+    if not line or not line.strip():
+        raise ValueError("entry line must not be empty")
+    if len(line) > MAX_CHARS:
+        raise ValueError("entry line is longer than 140 characters")
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry line must be a single line")
+
+
+def write_entry(path: str, line: str) -> None:
+    """Write the line to path as UTF-8, creating the folder first."""
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(line)
+
+
+def main() -> int:
+    """Build, check, and write the entry line."""
+    line = build_line()
+    check_line(line)
+    write_entry(OUTPUT_PATH, line)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
